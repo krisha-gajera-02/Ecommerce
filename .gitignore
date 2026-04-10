@@ -1,0 +1,6 @@
+.env
+alembic/
+alembic.ini
+venv/
+admin/.env
+frontend/.env

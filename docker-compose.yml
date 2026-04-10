@@ -1,0 +1,112 @@
+services:
+  # =========================
+  # PostgreSQL Database
+  # =========================
+  db:
+    image: postgres:17
+    container_name: ecommerce_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: krisha01
+      POSTGRES_DB: Ecommerce
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - ecommerce_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # =========================
+  # Backend (FastAPI)
+  # =========================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ecommerce_backend
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://postgres:krisha01@host.docker.internal:5433/Ecommerce
+      STRIPE_SECRET_KEY: sk_test_51TE4yD6R7l94a6kPTFSO1vj5eSQvVXOU6nYwwYzAKnt2dSr90kaYpU3ajRvalXMBPV8MeSblb4I5KVw6VSkE9EhE008zs3ggtC
+      STRIPE_PUBLISHABLE_KEY: pk_test_51TE4yD6R7l94a6kPhjly69HyueZjiHUsC6qYghxapS7EkfcleKQdckodqfMUJlXQagMqh5P3JSg4Duz9bcPfzkl700uZSWt7yK
+      STRIPE_WEBHOOK_SECRET: ""
+      SMTP_HOST: smtp.gmail.com
+      SMTP_PORT: 587
+      SMTP_USER: krishagajera925@gmail.com
+      SMTP_PASSWORD: ygcjmxdvfcsfmhke
+      SMTP_USE_TLS: "true"
+      JWT_SECRET_KEY: KrishaGajera0602#
+      JWT_ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: 480
+      REFRESH_TOKEN_EXPIRE_DAYS: 7
+      IMAGES_DIR: /app/images
+      MODEL_IMAGES_DIR: /app/model_images
+    networks:
+      - ecommerce_network
+    volumes:
+      - ./images:/app/images
+
+  # =========================
+  # Frontend (User)
+  # =========================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: ecommerce_frontend
+    ports:
+      - "3000:3000"
+    environment:
+      REACT_APP_API_BASE_URL: http://localhost:8000
+      REACT_APP_STRIPE_PUBLISHABLE_KEY: pk_test_51TE4yD6R7l94a6kPhjly69HyueZjiHUsC6qYghxapS7EkfcleKQdckodqfMUJlXQagMqh5P3JSg4Duz9bcPfzkl700uZSWt7yK
+      GENERATE_SOURCEMAP: "false"
+      NODE_OPTIONS: "--max-old-space-size=2048"
+    depends_on:
+      - backend
+    networks:
+      - ecommerce_network
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+
+  # =========================
+  # Admin Panel
+  # =========================
+  admin:
+    build:
+      context: ./admin
+      dockerfile: Dockerfile
+    container_name: ecommerce_admin
+    ports:
+      - "3001:3001"
+    environment:
+      PORT: 3001
+      REACT_APP_API_BASE_URL: http://localhost:8000
+      GENERATE_SOURCEMAP: "false"
+      NODE_OPTIONS: "--max-old-space-size=2048"
+    depends_on:
+      - backend
+    networks:
+      - ecommerce_network
+    volumes:
+      - ./admin:/app
+      - /app/node_modules
+
+# =========================
+# Networks
+# =========================
+networks:
+  ecommerce_network:
+    driver: bridge
+
+# =========================
+# Volumes
+# =========================
+volumes:
+  postgres_data:
