@@ -39,7 +39,7 @@ services:
     networks:
       - ecommerce_network
     volumes:
-      - ./images:/app/images
+      - ./backend/images:/app/images
 
   # =========================
   # Frontend (User)

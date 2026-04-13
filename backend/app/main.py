@@ -35,8 +35,7 @@ from fastapi.staticfiles import StaticFiles
 
 
 _BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_ROOT_DIR    = os.path.dirname(_BACKEND_DIR)
-_IMAGES_DIR       = os.environ.get("IMAGES_DIR",       os.path.join(_ROOT_DIR,    "images"))
+_IMAGES_DIR       = os.environ.get("IMAGES_DIR",       os.path.join(_BACKEND_DIR, "images"))
 _MODEL_IMAGES_DIR = os.environ.get("MODEL_IMAGES_DIR", os.path.join(_BACKEND_DIR, "model_images"))
 
 app = FastAPI()
