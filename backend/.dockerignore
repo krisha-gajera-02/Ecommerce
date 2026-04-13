@@ -5,7 +5,6 @@ __pycache__
 .git
 alembic/versions/
 ngrok.exe
-*.txt
 model_images/
 styles.csv
 stripe.exe
