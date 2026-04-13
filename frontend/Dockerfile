@@ -7,6 +7,12 @@ RUN npm install
 
 COPY . .
 
+# build frontend
+RUN npm run build
+
+# serve production build
+RUN npm install -g serve
+
 EXPOSE 3000
 
-CMD ["npm", "start"]
+CMD ["serve", "-s", "build", "-l", "3000"]
