@@ -6,7 +6,6 @@ __pycache__
 alembic/versions/
 ngrok.exe
 *.txt
-!requirements.txt
 model_images/
 styles.csv
 stripe.exe
