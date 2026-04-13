@@ -1,8 +1,12 @@
 import sys
 sys.path.insert(0, '.')
 import bcrypt
+import os
 from sqlalchemy import create_engine, text
 import uuid
+from dotenv import load_dotenv
+
+load_dotenv(override=False)
 
 ADMIN_EMAIL    = 'admin@admin.com'   # <-- change email here
 ADMIN_PASSWORD = 'admin123'          # <-- change password here
@@ -10,7 +14,7 @@ ADMIN_NAME     = 'Admin'             # <-- change name here
 
 h = bcrypt.hashpw(ADMIN_PASSWORD[:72].encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
 uid = str(uuid.uuid4())
-engine = create_engine('postgresql://postgres:krisha01@localhost:5433/Ecommerce')
+engine = create_engine(os.getenv("DATABASE_URL", "postgresql://postgres:krisha01@localhost:5433/Ecommerce"))
 
 try:
     with engine.connect() as conn:

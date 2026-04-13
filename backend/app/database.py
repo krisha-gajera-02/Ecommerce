@@ -3,8 +3,8 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 
-# Load .env file
-load_dotenv()
+# Load .env file — override=False means Docker-injected env vars take priority
+load_dotenv(override=False)
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 

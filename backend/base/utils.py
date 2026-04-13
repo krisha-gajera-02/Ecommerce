@@ -13,8 +13,8 @@ from fastapi.security import OAuth2PasswordBearer
 
 from base.constant import WELCOME_EMAIL_SUBJECT, WELCOME_EMAIL_TEMPLATE, ORDER_CONFIRMATION_SUBJECT, ORDER_CONFIRMATION_TEMPLATE
 
-# Load environment variables
-load_dotenv()
+# Load environment variables — override=False so Docker env vars take priority
+load_dotenv(override=False)
 
 # -------------------------------------------------------------------
 # EMAIL UTILITIES

@@ -2,7 +2,14 @@ from sqlalchemy import func
 from fastapi import FastAPI, Depends, HTTPException, status, BackgroundTasks, Query, Header, Path
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
+
+# IST = UTC+5:30  — all timestamps stored in IST
+_IST = timezone(timedelta(hours=5, minutes=30))
+
+def now_ist() -> datetime:
+    """Return current datetime in IST (naive, for DB storage)."""
+    return datetime.now(_IST).replace(tzinfo=None)
 from typing import Any, Dict
 
 from passlib.context import CryptContext
@@ -28,7 +35,8 @@ from fastapi.staticfiles import StaticFiles
 
 
 _BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_IMAGES_DIR       = os.environ.get("IMAGES_DIR",       os.path.join(_BACKEND_DIR, "images"))
+_ROOT_DIR    = os.path.dirname(_BACKEND_DIR)
+_IMAGES_DIR       = os.environ.get("IMAGES_DIR",       os.path.join(_ROOT_DIR,    "images"))
 _MODEL_IMAGES_DIR = os.environ.get("MODEL_IMAGES_DIR", os.path.join(_BACKEND_DIR, "model_images"))
 
 app = FastAPI()
@@ -64,7 +72,7 @@ def create_default_user():
     db = SessionLocal()
     try:
         if not db.query(User).first():
-            now = datetime.utcnow()
+            now = now_ist()
             user = User(
                 email="admin@example.com",
                 full_name="Admin",
@@ -117,7 +125,7 @@ def register_user(
             detail="Email already exists",
         )
 
-    current_time = datetime.utcnow()
+    current_time = now_ist()
 
     user = User(
         email=payload.email,
@@ -522,6 +530,26 @@ def add_order(
     if not address:
         raise HTTPException(status_code=400, detail="Invalid address_id: address not found or does not belong to user")
 
+    # Idempotency guard: if a pending order with same user+address+amount was
+    # created in the last 60 seconds, return it instead of creating a duplicate.
+    recent_cutoff = now_ist() - timedelta(seconds=60)
+    existing_order = db.query(Order).filter(
+        Order.user_id == user_id,
+        Order.address_id == address_id,
+        Order.total_amount == total_amount,
+        Order.order_status == "pending",
+        Order.is_deleted == False,
+        Order.created_at >= recent_cutoff,
+    ).first()
+    if existing_order:
+        return {
+            "message": "Order already exists",
+            "order_id": str(existing_order.order_id),
+            "order_number": existing_order.order_number,
+            "order_status": existing_order.order_status,
+            "total_amount": float(existing_order.total_amount),
+        }
+
     # Generate unique 7-char alphanumeric order number
     import random, string
     def generate_order_number():
@@ -538,8 +566,8 @@ def add_order(
         total_amount=total_amount,
         order_status="pending",
         order_number=generate_order_number(),
-        created_at=datetime.utcnow(),
-        updated_at=datetime.utcnow(),
+        created_at=now_ist(),
+        updated_at=now_ist(),
         is_deleted=False
     )
     db.add(order)
@@ -618,7 +646,7 @@ def update_order(user_id: UUID, db: Session = Depends(get_db)):
 
     for order in orders:
         order.order_status = "completed"
-        order.updated_at = datetime.utcnow()
+        order.updated_at = now_ist()
 
     db.commit()
 
@@ -643,7 +671,7 @@ def delete_order(user_id: UUID, db: Session = Depends(get_db)):
 
     for order in orders:
         order.is_deleted = True
-        order.updated_at = datetime.utcnow()
+        order.updated_at = now_ist()
 
     db.commit()
 
@@ -660,7 +688,7 @@ def add_order_item(payload: AddOrderItemSchema, db: Session = Depends(get_db)):
         variant_id=payload.variant_id,
         quantity=payload.quantity,
         price_at_purchase=payload.price_at_purchase,
-        created_at=datetime.utcnow(),
+        created_at=now_ist(),
         is_deleted=False
     )
 
@@ -747,7 +775,7 @@ def cancel_order_item(order_item_id: UUID, db: Session = Depends(get_db)):
 
     if remaining == 0:
         order.order_status = "cancelled"
-        order.updated_at = datetime.utcnow()
+        order.updated_at = now_ist()
 
     # Find original successful payment
     original_payment = db.query(PaymentModel).filter(
@@ -880,7 +908,7 @@ def admin_create_product(payload: ProductCreateSchema, db: Session = Depends(get
     product = Product(
         product_id=uuid4(), category_id=payload.category_id, name=payload.name,
         description=payload.description, stock_quantity=payload.stock_quantity, is_active=True,
-        created_at=datetime.utcnow(), updated_at=datetime.utcnow(), is_deleted=False
+        created_at=now_ist(), updated_at=now_ist(), is_deleted=False
     )
     db.add(product)
     db.flush()
@@ -888,7 +916,7 @@ def admin_create_product(payload: ProductCreateSchema, db: Session = Depends(get
         db.add(ProductVariant(
             variant_id=uuid4(), product_id=product.product_id,
             size=v.size, color=v.color, price=v.price, image=v.image,
-            created_at=datetime.utcnow(), updated_at=datetime.utcnow(), is_deleted=False
+            created_at=now_ist(), updated_at=now_ist(), is_deleted=False
         ))
     db.commit()
     return {"message": "Product created", "product_id": str(product.product_id)}
@@ -902,7 +930,7 @@ def admin_update_product(product_id: UUID, payload: ProductUpdateSchema, db: Ses
     if payload.description is not None: product.description = payload.description
     if payload.stock_quantity is not None: product.stock_quantity = payload.stock_quantity
     if payload.is_active is not None: product.is_active = payload.is_active
-    product.updated_at = datetime.utcnow()
+    product.updated_at = now_ist()
     db.commit()
     return {"message": "Product updated"}
 
@@ -912,7 +940,7 @@ def admin_delete_product(product_id: UUID, db: Session = Depends(get_db), admin:
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
     product.is_deleted = True
-    product.updated_at = datetime.utcnow()
+    product.updated_at = now_ist()
     db.commit()
     return {"message": "Product deleted"}
 
@@ -940,7 +968,7 @@ def admin_update_order_status(order_id: UUID, payload: OrderStatusSchema, db: Se
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
     order.order_status = payload.order_status
-    order.updated_at = datetime.utcnow()
+    order.updated_at = now_ist()
     db.commit()
     return {"message": "Order status updated"}
 
@@ -950,7 +978,7 @@ def admin_delete_order(order_id: UUID, db: Session = Depends(get_db), admin: dic
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
     order.is_deleted = True
-    order.updated_at = datetime.utcnow()
+    order.updated_at = now_ist()
     db.commit()
     return {"message": "Order deleted"}
 
@@ -985,8 +1013,8 @@ def admin_create_user(payload: AdminUserCreateSchema, db: Session = Depends(get_
         mobile_no=payload.mobile_no,
         password_hash=hash_password(payload.password),
         is_admin=False,
-        created_at=datetime.utcnow(),
-        updated_at=datetime.utcnow(),
+        created_at=now_ist(),
+        updated_at=now_ist(),
         is_deleted=False,
     )
     db.add(user)
@@ -1002,7 +1030,7 @@ def admin_update_user(user_id: UUID, payload: AdminUserUpdateSchema, db: Session
     if payload.full_name is not None: user.full_name = payload.full_name
     if payload.mobile_no is not None: user.mobile_no = payload.mobile_no
     if payload.password is not None: user.password_hash = hash_password(payload.password)
-    user.updated_at = datetime.utcnow()
+    user.updated_at = now_ist()
     db.commit()
     return {"message": "User updated"}
 
@@ -1017,7 +1045,7 @@ class CategorySchema(PydanticBase):
 
 @app.post("/admin/categories", status_code=201)
 def admin_create_category(payload: CategorySchema, db: Session = Depends(get_db), admin: dict = Depends(get_current_admin)):
-    cat = Category(category_id=uuid4(), name=payload.name, created_at=datetime.utcnow(), updated_at=datetime.utcnow(), is_deleted=False)
+    cat = Category(category_id=uuid4(), name=payload.name, created_at=now_ist(), updated_at=now_ist(), is_deleted=False)
     db.add(cat)
     db.commit()
     db.refresh(cat)
@@ -1043,7 +1071,7 @@ def admin_add_variant(payload: VariantSchema, product_id: str = Query(...), db: 
     variant = ProductVariant(
         variant_id=uuid4(), product_id=product_id,
         size=payload.size, color=payload.color, price=payload.price, image=payload.image,
-        created_at=datetime.utcnow(), updated_at=datetime.utcnow(), is_deleted=False
+        created_at=now_ist(), updated_at=now_ist(), is_deleted=False
     )
     db.add(variant)
     db.commit()
@@ -1058,7 +1086,7 @@ def admin_update_variant(variant_id: UUID, payload: VariantUpdateSchema, db: Ses
     if payload.color is not None: variant.color = payload.color
     if payload.price is not None: variant.price = payload.price
     if payload.image is not None: variant.image = payload.image
-    variant.updated_at = datetime.utcnow()
+    variant.updated_at = now_ist()
     db.commit()
     return {"message": "Variant updated"}
 
@@ -1068,7 +1096,7 @@ def admin_delete_variant(variant_id: UUID, db: Session = Depends(get_db), admin:
     if not variant:
         raise HTTPException(status_code=404, detail="Variant not found")
     variant.is_deleted = True
-    variant.updated_at = datetime.utcnow()
+    variant.updated_at = now_ist()
     db.commit()
     return {"message": "Variant deleted"}
 
@@ -1313,7 +1341,7 @@ def admin_update_coupon(coupon_id: UUID, payload: CouponUpdateSchema, db: Sessio
     if payload.usage_limit is not None: coupon.usage_limit = payload.usage_limit
     if payload.valid_from is not None: coupon.valid_from = datetime.fromisoformat(payload.valid_from)
     if payload.valid_until is not None: coupon.valid_until = datetime.fromisoformat(payload.valid_until)
-    coupon.updated_at = datetime.utcnow()
+    coupon.updated_at = now_ist()
     db.commit()
     return {"message": "Coupon updated"}
 
@@ -1323,7 +1351,7 @@ def admin_delete_coupon(coupon_id: UUID, db: Session = Depends(get_db), admin: d
     if not coupon:
         raise HTTPException(status_code=404, detail="Coupon not found")
     coupon.is_deleted = True
-    coupon.updated_at = datetime.utcnow()
+    coupon.updated_at = now_ist()
     db.commit()
     return {"message": "Coupon deleted"}
 

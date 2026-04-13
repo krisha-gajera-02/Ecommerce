@@ -205,6 +205,7 @@ const Payment = () => {
         return;
       }
 
+      // Lock immediately — before any await — so no re-render can trigger a second run
       initRef.current = true;
       setSnapshotTotal(getTotalPrice());
 
@@ -226,6 +227,8 @@ const Payment = () => {
         );
         setClientSecret(res.data.client_secret);
       } catch (err) {
+        // If order creation failed, release the lock so user can retry
+        initRef.current = false;
         console.error("Payment init error:", err?.response?.status, err?.response?.data, err?.message);
         const msg = err?.response?.data?.detail || err?.message || "Failed to initialize payment. Please go back and try again.";
         setError(msg);
@@ -236,7 +239,7 @@ const Payment = () => {
 
     init();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, cartItems.length]);
+  }, [loading]);
 
   const refreshIntent = async (newAmount) => {
     setClientSecret("");
