@@ -6,7 +6,7 @@ import { fetchProducts } from "../api/product.api";
 import { useCart } from "../context/CartContext";
 import axios from "axios";
 
-const API = process.env.REACT_APP_API_BASE_URL || "http://localhost:8000";
+const API = process.env.REACT_APP_API_BASE_URL;
 
 const Products = () => {
   const navigate = useNavigate();

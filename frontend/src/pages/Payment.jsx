@@ -7,7 +7,7 @@ import { placeOrder } from "../api/order.api";
 import { OrderProductDescription } from "./OrderSummary.jsx";
 import axios from "axios";
 
-const API = process.env.REACT_APP_API_BASE_URL || "http://localhost:8000";
+const API = process.env.REACT_APP_API_BASE_URL;
 
 // ── Canvas Confetti ────────────────────────────────────────────────
 const ConfettiCanvas = ({ active }) => {

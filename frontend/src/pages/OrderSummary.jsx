@@ -11,7 +11,7 @@ export const OrderProductDescription = ({ variantId }) => {
       try {
         const token = localStorage.getItem("access_token");
         const res = await axios.get(
-          `${process.env.REACT_APP_API_BASE_URL || "http://localhost:8000"}/variant/${variantId}`,
+          `${process.env.REACT_APP_API_BASE_URL}/variant/${variantId}`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
         setInfo(res.data);
@@ -54,7 +54,7 @@ const OrderSummary = () => {
       try {
         const token = localStorage.getItem("access_token");
         const res = await fetch(
-          `${process.env.REACT_APP_API_BASE_URL || "http://localhost:8000"}/view_order/${userId}`,
+          `${process.env.REACT_APP_API_BASE_URL}/view_order/${userId}`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
         if (res.status === 404) { setOrders([]); return; }
