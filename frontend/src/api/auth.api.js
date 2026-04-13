@@ -4,7 +4,7 @@ const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
 if (!process.env.REACT_APP_API_BASE_URL) {
   console.warn(
-    "REACT_APP_API_BASE_URL is NOT defined, falling back to http://localhost:8000"
+    "REACT_APP_API_BASE_URL is NOT defined"
   );
 }
 
@@ -24,4 +24,4 @@ export const loginUser = async (payload) => {
   return response.data;
 };
 
-console.log("API BASE URL =", process.env.REACT_APP_API_BASE_URL);
+// console.log("API BASE URL =", process.env.REACT_APP_API_BASE_URL);
