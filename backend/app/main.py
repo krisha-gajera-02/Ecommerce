@@ -1,5 +1,5 @@
 from sqlalchemy import func
-from fastapi import FastAPI, Depends, HTTPException, status, BackgroundTasks, Query, Header, Path
+from fastapi import FastAPI, Depends, HTTPException, status, BackgroundTasks, Query, Header, Path, Request
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 from datetime import datetime, timezone, timedelta
@@ -1582,7 +1582,7 @@ def confirm_payment(
     return {"status": intent.status}
 
 
-from fastapi import Request, UploadFile, File
+from fastapi import UploadFile, File
 from app.clip_model.inference import search_image, search_text, get_inference_model
 from app.clip_model.clothing_detector import is_clothing_image
 from sqlalchemy import or_
