@@ -47,6 +47,22 @@ os.makedirs(_MODEL_IMAGES_DIR, exist_ok=True)
 app.mount("/images",       StaticFiles(directory=_IMAGES_DIR),       name="images")
 app.mount("/model_images", StaticFiles(directory=_MODEL_IMAGES_DIR), name="model_images")
 
+
+def fix_image_url(image: str, request: Request) -> str:
+    """
+    Rewrite stored image URLs to use the actual request host.
+    DB stores: http://localhost:8000/images/foo.png
+    Returns:   https://your-backend.onrender.com/images/foo.png
+    """
+    if not image:
+        return image
+    # Extract just the path portion (/images/foo.png)
+    import re
+    match = re.search(r'(/images/.+)', image)
+    if match:
+        return str(request.base_url).rstrip("/") + match.group(1)
+    return image
+
 # Stripe setup — key must be set via STRIPE_SECRET_KEY environment variable
 stripe.api_key = os.getenv("STRIPE_SECRET_KEY")
 if not stripe.api_key:
@@ -210,6 +226,7 @@ def login_user(payload: UserLoginValidator, db: Session = Depends(get_db)):
 
 @app.get("/products", status_code=status.HTTP_200_OK) 
 def get_products(
+    request: Request,
     page: int = Query(1, ge=1),
     limit: int = Query(100, ge=1),
     db: Session = Depends(get_db),
@@ -254,7 +271,7 @@ def get_products(
                     "size": v.size,
                     "color": v.color,
                     "price": float(v.price),
-                    "image": v.image,
+                    "image": fix_image_url(v.image, request),
                 }
                 for v in variants
             ],
@@ -425,7 +442,7 @@ from fastapi import Response
 from sqlalchemy.orm import joinedload
 
 @app.get("/cart/view", status_code=status.HTTP_200_OK)
-def view_cart(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+def view_cart(request: Request, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     user_id = user["user_id"]
     print(f"[DEBUG] /cart/view user_id: {user_id}")
     cart = db.query(Cart).filter(Cart.user_id == user_id).first()
@@ -449,13 +466,13 @@ def view_cart(db: Session = Depends(get_db), user: dict = Depends(get_current_us
             "product": {
                 "name": product.name if product else None,
                 "description": product.description if product else None,
-                "image": variant.image if variant else None,
+                "image": fix_image_url(variant.image, request) if variant else None,
             } if product else None,
             "variant": {
                 "size": variant.size if variant else None,
                 "color": variant.color if variant else None,
                 "price": float(variant.price) if variant and variant.price else None,
-                "image": variant.image if variant else None,
+                "image": fix_image_url(variant.image, request) if variant else None,
             } if variant else None,
         })
     print(f"[DEBUG] /cart/view response items: {items}")
@@ -817,7 +834,7 @@ def cancel_order_item(order_item_id: UUID, db: Session = Depends(get_db)):
     return {"message": "Order item cancelled", "order_item_id": str(order_item_id), "refund_amount": round(item_refund_amount, 2)}
 
 @app.get("/variant/{variant_id}")
-def get_variant_details(variant_id: str, db: Session = Depends(get_db)):
+def get_variant_details(request: Request, variant_id: str, db: Session = Depends(get_db)):
     variant = db.query(ProductVariant).filter(ProductVariant.variant_id == variant_id).first()
     if not variant:
         raise HTTPException(status_code=404, detail="Variant not found")
@@ -828,7 +845,7 @@ def get_variant_details(variant_id: str, db: Session = Depends(get_db)):
         "color": variant.color,
         "size": variant.size,
         "price": float(variant.price) if variant.price else None,
-        "image": variant.image,
+        "image": fix_image_url(variant.image, request),
     }
 
 # ------------------------------------------------------------------
@@ -1571,7 +1588,7 @@ from app.clip_model.clothing_detector import is_clothing_image
 from sqlalchemy import or_
 import numpy as np
 
-def _format_products(products, db) -> list:
+def _format_products(products, db, request: Request = None) -> list:
     result = []
     for p in products:
         variants = db.query(ProductVariant).filter(
@@ -1586,12 +1603,13 @@ def _format_products(products, db) -> list:
             "variants": [{
                 "variant_id": str(v.variant_id),
                 "size": v.size, "color": v.color,
-                "price": float(v.price), "image": v.image,
+                "price": float(v.price),
+                "image": fix_image_url(v.image, request) if request else v.image,
             } for v in variants],
         })
     return result
 
-def _search_products_in_db(query: str, db: Session, top_k: int = 5) -> list:
+def _search_products_in_db(query: str, db: Session, top_k: int = 5, request: Request = None) -> list:
     q = f"%{query.lower()}%"
     # Search in product name, description, category name, and variant color/size
     matched_via_variant = db.query(Product.product_id).join(
@@ -1623,15 +1641,16 @@ def _search_products_in_db(query: str, db: Session, top_k: int = 5) -> list:
         if ql in name: return 2
         return 1
     products.sort(key=relevance, reverse=True)
-    return _format_products(products[:top_k], db)
+    return _format_products(products[:top_k], db, request)
 
 @app.get("/search/text", status_code=200)
 def search_by_text(
+    request: Request,
     q: str = Query(..., min_length=1),
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user),
 ):
-    results = _search_products_in_db(q, db, top_k=5)
+    results = _search_products_in_db(q, db, top_k=5, request=request)
     if not results:
         return {"results": [], "message": f"No products found for '{q}'."}
     return {"results": results, "message": ""}
@@ -1696,7 +1715,7 @@ async def search_by_image(
 
     sorted_pids = sorted(product_best_score, key=lambda pid: product_best_score[pid], reverse=True)[:5]
     products = [db.query(Product).filter(Product.product_id == pid).first() for pid in sorted_pids]
-    return {"results": _format_products(products, db), "message": ""}
+    return {"results": _format_products(products, db, request), "message": ""}
 
 @app.post("/payments/webhook")
 async def stripe_webhook(request: Request, db: Session = Depends(get_db)):
