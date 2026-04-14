@@ -75,7 +75,12 @@ AppBase.metadata.create_all(bind=db_engine)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Development only: allow any origin to avoid CORS blocking
+    allow_origins=[
+        "http://localhost:3000",
+        "http://localhost:3001",
+        "https://ecommerce-frontend-gfym.onrender.com",
+        "https://ecommerce-admin-9cfs.onrender.com",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

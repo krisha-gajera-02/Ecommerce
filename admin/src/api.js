@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API = process.env.REACT_APP_API_BASE_URL || "https://ecommerce-backend-qp4c.onrender.com";
+const API = (process.env.REACT_APP_API_BASE_URL || "https://ecommerce-backend-qp4c.onrender.com").replace(/\/$/, "");
 
 // Auto-logout on 401/403
 axios.interceptors.response.use(
