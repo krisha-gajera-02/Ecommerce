@@ -7,8 +7,8 @@ RUN npm install
 
 COPY . .
 
-# ARG allows Render to inject REACT_APP_API_BASE_URL at build time
-ARG REACT_APP_API_BASE_URL
+# Set the deployed backend URL at build time so React bakes it into the bundle
+ARG REACT_APP_API_BASE_URL=https://ecommerce-backend-qp4c.onrender.com
 ENV REACT_APP_API_BASE_URL=$REACT_APP_API_BASE_URL
 
 RUN npm run build
