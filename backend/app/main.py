@@ -81,12 +81,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+def hash_password(password: str) -> str:
+    return pwd_context.hash(password[:72])
+
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    return pwd_context.verify(plain_password, hashed_password)
+
 @app.on_event("startup")
 def create_default_user():
-    """Ensure a default user exists for easy login during development."""
+    """Ensure a default admin user always exists."""
     db = SessionLocal()
     try:
-        if not db.query(User).first():
+        admin = db.query(User).filter(User.email == "admin@example.com").first()
+        if not admin:
             now = now_ist()
             user = User(
                 email="admin@example.com",
@@ -100,17 +109,11 @@ def create_default_user():
             )
             db.add(user)
             db.commit()
+        elif not admin.is_admin:
+            admin.is_admin = True
+            db.commit()
     finally:
         db.close()
-
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
-def hash_password(password: str) -> str:
-    return pwd_context.hash(password[:72])
-
-
-def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(plain_password, hashed_password)
 
 def get_current_user(authorization: str = Header(...)) -> Dict[str, Any]:
     """
