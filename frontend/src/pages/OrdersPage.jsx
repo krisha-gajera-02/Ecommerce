@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { cancelOrderItem } from "../api/order_item.api";
 import Header from "../components/layout/Header";
 import OrderProductDescription from "./OrderSummary.jsx";
+import API_BASE_URL from "../api/config";
 
 const OrdersPage = () => {
   const [orders, setOrders] = useState([]);
@@ -17,7 +18,7 @@ const OrdersPage = () => {
         const userId = localStorage.getItem("user_id");
         const token = localStorage.getItem("access_token");
         const res = await fetch(
-          `${process.env.REACT_APP_API_BASE_URL}/view_order/${userId}`,
+          `${API_BASE_URL}/view_order/${userId}`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
         if (!res.ok) throw new Error("Failed to fetch orders");
@@ -104,3 +105,4 @@ const OrdersPage = () => {
 };
 
 export default OrdersPage;
+

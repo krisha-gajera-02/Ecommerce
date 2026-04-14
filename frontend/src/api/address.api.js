@@ -2,8 +2,7 @@
 
 import axios from "axios";
 
-const API_BASE_URL =
-  process.env.REACT_APP_API_BASE_URL;
+import API_BASE_URL from "./config";
 
 const getAuthHeaders = () => {
   const token = localStorage.getItem("access_token"); // must exist

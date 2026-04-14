@@ -1,12 +1,8 @@
 import axios from "axios";
 
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
+import API_BASE_URL from "./config";
 
-if (!process.env.REACT_APP_API_BASE_URL) {
-  console.warn(
-    "REACT_APP_API_BASE_URL is NOT defined"
-  );
-}
+
 
 export const registerUser = async (payload) => {
   const response = await axios.post(
@@ -24,4 +20,4 @@ export const loginUser = async (payload) => {
   return response.data;
 };
 
-// console.log("API BASE URL =", process.env.REACT_APP_API_BASE_URL);
+

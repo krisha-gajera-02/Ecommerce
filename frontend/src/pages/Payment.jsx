@@ -6,8 +6,9 @@ import { useCart } from "../context/CartContext";
 import { placeOrder } from "../api/order.api";
 import { OrderProductDescription } from "./OrderSummary.jsx";
 import axios from "axios";
+import API_BASE_URL from "../api/config";
 
-const API = process.env.REACT_APP_API_BASE_URL;
+const API = API_BASE_URL;
 
 // ── Canvas Confetti ────────────────────────────────────────────────
 const ConfettiCanvas = ({ active }) => {
@@ -473,3 +474,4 @@ const Payment = () => {
 };
 
 export default Payment;
+

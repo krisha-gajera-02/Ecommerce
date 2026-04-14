@@ -5,8 +5,9 @@ import ProductCard from "../components/product/ProductCard";
 import { fetchProducts } from "../api/product.api";
 import { useCart } from "../context/CartContext";
 import axios from "axios";
+import API_BASE_URL from "../api/config";
 
-const API = process.env.REACT_APP_API_BASE_URL;
+const API = API_BASE_URL;
 
 const Products = () => {
   const navigate = useNavigate();
@@ -430,3 +431,4 @@ const Products = () => {
 };
 
 export default Products;
+

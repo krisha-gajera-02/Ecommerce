@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { cancelOrderItem } from "../api/order_item.api";
+import API_BASE_URL from "../api/config";
 
 export const OrderProductDescription = ({ variantId }) => {
   const [info, setInfo] = useState(null);
@@ -11,7 +12,7 @@ export const OrderProductDescription = ({ variantId }) => {
       try {
         const token = localStorage.getItem("access_token");
         const res = await axios.get(
-          `${process.env.REACT_APP_API_BASE_URL}/variant/${variantId}`,
+          `${API_BASE_URL}/variant/${variantId}`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
         setInfo(res.data);
@@ -54,7 +55,7 @@ const OrderSummary = () => {
       try {
         const token = localStorage.getItem("access_token");
         const res = await fetch(
-          `${process.env.REACT_APP_API_BASE_URL}/view_order/${userId}`,
+          `${API_BASE_URL}/view_order/${userId}`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
         if (res.status === 404) { setOrders([]); return; }
@@ -150,3 +151,4 @@ const OrderSummary = () => {
 };
 
 export default OrderSummary;
+
