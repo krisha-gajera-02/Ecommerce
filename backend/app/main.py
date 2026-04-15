@@ -120,6 +120,28 @@ def create_default_user():
     finally:
         db.close()
 
+
+@app.on_event("startup")
+def preload_search_models():
+    """Pre-load CLIP and clothing detector at startup to avoid timeout on first search."""
+    try:
+        from app.clip_model.clothing_detector import _get_model
+        _get_model()
+        print("[STARTUP] Clothing detector loaded.")
+    except Exception as e:
+        print(f"[STARTUP] Clothing detector load failed: {e}")
+
+    try:
+        CLIP_EMBEDDINGS_PATH = os.path.join(os.path.dirname(__file__), "clip_model", "clip_variant_embeddings.npz")
+        if os.path.exists(CLIP_EMBEDDINGS_PATH):
+            from app.clip_model.inference import get_inference_model
+            get_inference_model()
+            print("[STARTUP] CLIP model loaded.")
+        else:
+            print("[STARTUP] CLIP embeddings not found, skipping preload.")
+    except Exception as e:
+        print(f"[STARTUP] CLIP model load failed: {e}")
+
 def get_current_user(authorization: str = Header(...)) -> Dict[str, Any]:
     """
     Extract and verify JWT access token from Authorization header
@@ -624,6 +646,7 @@ def view_order(user_id: UUID, db: Session = Depends(get_db)):
             Order.user_id == user_id,
             Order.is_deleted == False
         )
+        .order_by(Order.created_at.desc())
         .all()
     )
 
@@ -1665,6 +1688,7 @@ def search_by_text(
 
 @app.post("/search/image", status_code=200)
 async def search_by_image(
+    request: Request,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user),

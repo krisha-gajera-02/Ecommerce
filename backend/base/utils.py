@@ -21,11 +21,18 @@ load_dotenv(override=False)
 # -------------------------------------------------------------------
 
 def _send_email(to_email: str, subject: str, html_content: str) -> None:
-    smtp_host = os.getenv("SMTP_HOST")
-    smtp_port = int(os.getenv("SMTP_PORT"))
-    smtp_user = os.getenv("SMTP_USER")
+    smtp_host     = os.getenv("SMTP_HOST")
+    smtp_port_str = os.getenv("SMTP_PORT")
+    smtp_user     = os.getenv("SMTP_USER")
     smtp_password = os.getenv("SMTP_PASSWORD")
-    smtp_use_tls = os.getenv("SMTP_USE_TLS", "true").lower() == "true"
+    smtp_use_tls  = os.getenv("SMTP_USE_TLS", "true").lower() == "true"
+
+    if not all([smtp_host, smtp_port_str, smtp_user, smtp_password]):
+        print(f"[EMAIL] Skipping — SMTP env vars not configured. "
+              f"host={smtp_host} port={smtp_port_str} user={smtp_user}")
+        return
+
+    smtp_port = int(smtp_port_str)
 
     message = MIMEMultipart("alternative")
     message["Subject"] = subject
@@ -33,14 +40,18 @@ def _send_email(to_email: str, subject: str, html_content: str) -> None:
     message["To"] = to_email
     message.attach(MIMEText(html_content, "html"))
 
-    server = smtplib.SMTP(smtp_host, smtp_port)
     try:
-        if smtp_use_tls:
-            server.starttls()
-        server.login(smtp_user, smtp_password)
-        server.sendmail(smtp_user, to_email, message.as_string())
-    finally:
-        server.quit()
+        server = smtplib.SMTP(smtp_host, smtp_port)
+        try:
+            if smtp_use_tls:
+                server.starttls()
+            server.login(smtp_user, smtp_password)
+            server.sendmail(smtp_user, to_email, message.as_string())
+            print(f"[EMAIL] Sent to {to_email}")
+        finally:
+            server.quit()
+    except Exception as e:
+        print(f"[EMAIL] Failed to send to {to_email}: {e}")
 
 
 def send_welcome_email(to_email: str, full_name: str) -> None:

@@ -23,6 +23,8 @@ const OrdersPage = () => {
         );
         if (!res.ok) throw new Error("Failed to fetch orders");
         const data = await res.json();
+        // Sort latest order first
+        data.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
         setOrders(data);
       } catch (err) {
         setError("Failed to fetch orders");
@@ -68,6 +70,11 @@ const OrdersPage = () => {
                 <div className="font-semibold mb-2 text-lg">Order #{order.order_id}</div>
                 <div className="mb-1">Status: <span className="font-bold">{order.order_status}</span></div>
                 <div className="mb-1">Total: <span className="font-bold">₹{order.total_amount}</span></div>
+                {order.created_at && (
+                  <div className="mb-1 text-sm text-gray-500">
+                    Placed: {new Date(order.created_at).toLocaleString("en-IN")}
+                  </div>
+                )}
                 <div className="mt-2">
                   {order.order_items && order.order_items.length > 0 ? (
                     order.order_items.map((item) => (

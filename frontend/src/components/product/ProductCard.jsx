@@ -1,85 +1,12 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useContext } from "react";
 import { AuthContext } from "../../context/AuthContext";
 import { useCart } from "../../context/CartContext";
-
-// ── Canvas Confetti ────────────────────────────────────────────────
-const ConfettiCanvas = ({ active }) => {
-  const canvasRef = useRef(null);
-  const animRef = useRef(null);
-
-  useEffect(() => {
-    if (!active) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-
-    const COLORS = ["#a855f7","#ec4899","#facc15","#3b82f6","#22c55e","#f97316","#06b6d4","#f43f5e","#84cc16","#8b5cf6"];
-    const pieces = Array.from({ length: 180 }, () => ({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height - canvas.height,
-      w: 6 + Math.random() * 12,
-      h: 4 + Math.random() * 7,
-      color: COLORS[Math.floor(Math.random() * COLORS.length)],
-      shape: Math.random() > 0.5 ? "rect" : "circle",
-      speed: 2.5 + Math.random() * 4,
-      angle: Math.random() * Math.PI * 2,
-      spin: (Math.random() - 0.5) * 0.25,
-      drift: (Math.random() - 0.5) * 2,
-      opacity: 1,
-    }));
-
-    const draw = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      let alive = false;
-      pieces.forEach((p) => {
-        if (p.opacity <= 0) return;
-        alive = true;
-        ctx.save();
-        ctx.globalAlpha = p.opacity;
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.angle);
-        ctx.fillStyle = p.color;
-        if (p.shape === "rect") {
-          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-        } else {
-          ctx.beginPath();
-          ctx.arc(0, 0, p.w / 2, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-        p.y += p.speed;
-        p.x += p.drift;
-        p.angle += p.spin;
-        if (p.y > canvas.height * 0.7) p.opacity -= 0.025;
-      });
-      if (alive) animRef.current = requestAnimationFrame(draw);
-    };
-
-    draw();
-    return () => cancelAnimationFrame(animRef.current);
-  }, [active]);
-
-  if (!active) return null;
-  return (
-    <canvas
-      ref={canvasRef}
-      style={{
-        position: "fixed", top: 0, left: 0,
-        width: "100vw", height: "100vh",
-        pointerEvents: "none", zIndex: 9998,
-      }}
-    />
-  );
-};
 
 // ── ProductCard ────────────────────────────────────────────────────
 const ProductCard = ({ product }) => {
   const [selectedVariant, setSelectedVariant] = useState(product.variants[0] || null);
   const [showModal, setShowModal] = useState(false);
-  const [celebrate, setCelebrate] = useState(false);
   const [toastMsg, setToastMsg] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
 
@@ -88,11 +15,9 @@ const ProductCard = ({ product }) => {
   const [localStock, setLocalStock] = useState(product.stock_quantity);
   const [outOfStock, setOutOfStock] = useState(product.stock_quantity === 0);
 
-  const triggerCelebration = (name) => {
-    setCelebrate(true);
+  const showSuccess = (name) => {
     setToastMsg(name);
     setTimeout(() => setToastMsg(null), 2500);
-    setTimeout(() => setCelebrate(false), 3000);
   };
 
   const showError = (msg) => {
@@ -113,7 +38,7 @@ const ProductCard = ({ product }) => {
         setLocalStock((prev) => Math.max(0, prev - 1));
         if (localStock - 1 === 0) setOutOfStock(true);
       }
-      triggerCelebration(product.name);
+      showSuccess(product.name);
     } catch (error) {
       if (error?.response?.data?.detail?.includes("Stock is not available")) {
         setOutOfStock(true);
@@ -132,30 +57,19 @@ const ProductCard = ({ product }) => {
 
   return (
     <>
-      {/* Canvas confetti */}
-      <ConfettiCanvas active={celebrate} />
-
-      {/* Centered success message */}
+      {/* Success toast */}
       {toastMsg && (
         <div style={{
-          position: "fixed", inset: 0, display: "flex",
-          alignItems: "center", justifyContent: "center",
+          position: "fixed", top: 24, left: "50%", transform: "translateX(-50%)",
           zIndex: 9999, pointerEvents: "none",
+          background: "linear-gradient(135deg,#7c3aed,#ec4899)",
+          color: "#fff", borderRadius: 16, padding: "14px 28px",
+          fontWeight: 700, fontSize: 15, boxShadow: "0 8px 32px rgba(0,0,0,0.2)",
+          animation: "slideDown 0.3s ease forwards, fadeOut 0.8s 2s ease-in forwards",
+          whiteSpace: "nowrap",
         }}>
-          <div style={{
-            background: "linear-gradient(135deg,#7c3aed,#ec4899)",
-            color: "#fff", borderRadius: 24, padding: "28px 48px",
-            textAlign: "center", boxShadow: "0 20px 60px rgba(0,0,0,0.3)",
-            animation: "popIn 0.35s cubic-bezier(0.34,1.56,0.64,1) forwards, fadeOut 0.8s 2s ease-in forwards",
-          }}>
-            <div style={{ fontSize: 48, marginBottom: 8 }}>🎉</div>
-            <div style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>Added to Cart!</div>
-            <div style={{ fontSize: 15, opacity: 0.9 }}>{toastMsg}</div>
-            <style>{`
-              @keyframes popIn { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-              @keyframes fadeOut { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.85); } }
-            `}</style>
-          </div>
+          🛒 Added to Cart — {toastMsg}
+          <style>{`@keyframes slideDown { from { opacity:0; transform: translateX(-50%) translateY(-12px); } to { opacity:1; transform: translateX(-50%) translateY(0); } }`}</style>
         </div>
       )}
 
