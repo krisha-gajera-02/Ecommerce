@@ -38,8 +38,6 @@ MAX_NON_CLOTHING = 20000   # cap to avoid huge imbalance
 NUM_WORKERS = 0            # 0 = main process only, faster on Windows CPU
 
 
-# ── Dataset ───────────────────────────────────────────────────────────────────
-
 class ClothingDetectorDataset(Dataset):
     def __init__(self, samples, transform):
         self.samples = samples   # list of (path, label)
@@ -80,8 +78,6 @@ def build_samples():
     return clothing + non_clothing
 
 
-# ── Model ─────────────────────────────────────────────────────────────────────
-
 def build_model():
     """
     MobileNetV2 backbone (frozen) + small trainable classifier head.
@@ -101,8 +97,6 @@ def build_model():
     )
     return backbone
 
-
-# ── Training ──────────────────────────────────────────────────────────────────
 
 def train():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")

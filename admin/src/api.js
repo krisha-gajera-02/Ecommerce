@@ -2,7 +2,6 @@ import axios from "axios";
 
 const API = (process.env.REACT_APP_API_BASE_URL || "https://ecommerce-backend-qp4c.onrender.com").replace(/\/$/, "");
 
-// Auto-logout on 401/403
 axios.interceptors.response.use(
   (res) => res,
   (err) => {
@@ -24,7 +23,7 @@ const headers = () => ({
 });
 
 export const adminLogin = (email, password) =>
-  axios.post(`${API}/admin/login`, { email, password });
+  axios.post(`${API}/admin/login`, { email, password }, { timeout: 60000 });
 
 export const getDashboard = () =>
   axios.get(`${API}/admin/dashboard`, { headers: headers() });

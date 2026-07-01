@@ -101,7 +101,7 @@ def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Using device: {device}")
 
-    # ── Build tokenizer ───────────────────────────────────────────────────────
+    
     print("\n[1/5] Building tokenizer...")
     tokenizer = SimpleTokenizer(vocab_size=args.vocab_size)
 
@@ -112,7 +112,6 @@ def main():
     texts = df[text_cols].fillna("").agg(" ".join, axis=1).tolist()
     tokenizer.build_vocab(texts)
 
-    # ── Create datasets ───────────────────────────────────────────────────────
     print("\n[2/5] Loading dataset...")
     full_dataset = ClothingDataset(
         csv_path=args.csv,
@@ -148,7 +147,7 @@ def main():
 
     print(f"Train: {len(train_dataset)} | Val: {len(val_dataset)}")
 
-    # ── Model, loss, optimizer ────────────────────────────────────────────────
+    
     print("\n[3/5] Initializing model...")
     model = ClothingCLIP(
         vocab_size=len(tokenizer.word2idx),
@@ -167,7 +166,6 @@ def main():
         optimizer, T_max=args.epochs, eta_min=1e-6
     )
 
-    # ── Training loop ─────────────────────────────────────────────────────────
     print("\n[4/5] Training...")
     os.makedirs(args.output, exist_ok=True)
 
@@ -204,7 +202,6 @@ def main():
             torch.save(checkpoint, os.path.join(args.output, "best_model.pt"))
             print(f"✓ Saved best model (val_loss: {val_loss:.4f})")
 
-    # ── Save final model ──────────────────────────────────────────────────────
     print("\n[5/5] Saving final model...")
     final_checkpoint = {
         "epoch": args.epochs,

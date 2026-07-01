@@ -12,7 +12,6 @@ def now_ist() -> datetime:
     return datetime.now(_IST).replace(tzinfo=None)
 from typing import Any, Dict
 
-from passlib.context import CryptContext
 from fastapi.middleware.cors import CORSMiddleware
 import stripe
 import os
@@ -86,17 +85,22 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+pwd_context = None  # replaced by direct bcrypt usage below
 
 def hash_password(password: str) -> str:
-    return pwd_context.hash(password[:72])
+    import bcrypt
+    return bcrypt.hashpw(password[:72].encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(plain_password, hashed_password)
+    import bcrypt
+    try:
+        return bcrypt.checkpw(plain_password[:72].encode("utf-8"), hashed_password.encode("utf-8"))
+    except Exception:
+        return False
 
 @app.on_event("startup")
 def create_default_user():
-    """Ensure a default admin user always exists."""
+    """Ensure a default admin user always exists with correct credentials."""
     db = SessionLocal()
     try:
         admin = db.query(User).filter(User.email == "admin@example.com").first()
@@ -106,7 +110,7 @@ def create_default_user():
                 email="admin@example.com",
                 full_name="Admin",
                 mobile_no="0000000000",
-                password_hash=hash_password("admin123"),
+                password_hash=hash_password("li123"),
                 created_at=now,
                 updated_at=now,
                 is_deleted=False,
@@ -114,8 +118,12 @@ def create_default_user():
             )
             db.add(user)
             db.commit()
-        elif not admin.is_admin:
+        else:
+            # Always reset password hash and ensure is_admin=True
+            # This fixes stale hashes from old passlib format
+            admin.password_hash = hash_password("admin123")
             admin.is_admin = True
+            admin.is_deleted = False
             db.commit()
     finally:
         db.close()
@@ -891,6 +899,18 @@ def get_current_admin(authorization: str = Header(...)) -> Dict[str, Any]:
     if not payload.get("is_admin"):
         raise HTTPException(status_code=403, detail="Admin access required")
     return payload
+
+@app.get("/admin/reset-password-temp", status_code=200)
+def reset_admin_password_temp(db: Session = Depends(get_db)):
+    """Temporary endpoint to reset admin password. Remove after use."""
+    admin = db.query(User).filter(User.email == "admin@example.com").first()
+    if not admin:
+        return {"message": "Admin not found"}
+    admin.password_hash = hash_password("admin123")
+    admin.is_admin = True
+    admin.is_deleted = False
+    db.commit()
+    return {"message": "Admin password reset to admin123"}
 
 @app.post("/admin/login", status_code=200)
 def admin_login(payload: UserLoginValidator, db: Session = Depends(get_db)):

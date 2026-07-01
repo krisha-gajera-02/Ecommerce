@@ -17,9 +17,18 @@ const Login = () => {
       const res = await adminLogin(email, password);
       localStorage.setItem("admin_token", res.data.access_token);
       localStorage.setItem("admin_name", res.data.full_name);
-      navigate("/dashboard");
-    } catch {
-      setError("Invalid admin credentials.");
+      setTimeout(() => navigate("/dashboard"), 50);
+    } catch (err) {
+      console.error("Admin login error:", err?.response?.status, err?.response?.data, err?.message);
+      if (err?.code === "ECONNABORTED" || err?.message?.includes("timeout")) {
+        setError("Server is waking up (free tier). Please wait 30 seconds and try again.");
+      } else if (err?.response?.status === 401) {
+        setError("Invalid admin credentials.");
+      } else if (!err?.response) {
+        setError("Cannot reach server. Check your connection.");
+      } else {
+        setError(err?.response?.data?.detail || "Login failed. Please try again.");
+      }
     } finally {
       setLoading(false);
     }
@@ -54,6 +63,11 @@ const Login = () => {
           >
             {loading ? "Logging in..." : "Login"}
           </button>
+          {loading && (
+            <p style={{ textAlign: "center", fontSize: 12, color: "#64748b", marginTop: 10 }}>
+              Server may take up to 60s to wake up on free tier...
+            </p>
+          )}
         </form>
       </div>
     </div>

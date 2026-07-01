@@ -17,8 +17,6 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 
-# ── Building block ────────────────────────────────────────────────────────────
-
 def conv_block(in_ch: int, out_ch: int) -> nn.Sequential:
     """Conv → BN → ReLU → MaxPool.
     BN stabilises training on small datasets; MaxPool halves spatial dims."""
@@ -28,9 +26,6 @@ def conv_block(in_ch: int, out_ch: int) -> nn.Sequential:
         nn.ReLU(inplace=True),
         nn.MaxPool2d(2),
     )
-
-
-# ── Image encoder ─────────────────────────────────────────────────────────────
 
 class ClothingImageEncoder(nn.Module):
     """
@@ -65,9 +60,6 @@ class ClothingImageEncoder(nn.Module):
         x = self.pool(x)
         x = self.proj(x)
         return F.normalize(x, dim=-1)
-
-
-# ── Text encoder ──────────────────────────────────────────────────────────────
 
 class ClothingTextEncoder(nn.Module):
     """
@@ -106,9 +98,6 @@ class ClothingTextEncoder(nn.Module):
         h = torch.cat([h[-2], h[-1]], dim=-1)  # (B, hidden_dim)
         x = self.proj(h)
         return F.normalize(x, dim=-1)
-
-
-# ── Full CLIP-style model ─────────────────────────────────────────────────────
 
 class ClothingCLIP(nn.Module):
     """
